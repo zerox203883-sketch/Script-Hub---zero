@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Script Details - Delta Script Hub</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  background: #080d1b;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+.container {
+  max-width: 750px;
+  margin: 40px auto;
+}
+
+.back {
+  display: inline-block;
+  color: #60a5fa;
+  text-decoration: none;
+  margin-bottom: 25px;
+}
+
+.details {
+  background: #111b30;
+  border: 1px solid #243653;
+  border-radius: 15px;
+  padding: 20px;
+}
+
+.thumbnail {
+  width: 100%;
+  max-height: 350px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+h1 {
+  margin-bottom: 10px;
+}
+
+.tag {
+  display: inline-block;
+  background: #1d3b68;
+  color: #93c5fd;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+
+.description {
+  color: #cbd5e1;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.date {
+  color: #8293ad;
+  font-size: 13px;
+}
+
+.message {
+  text-align: center;
+  color: #93a4bd;
+}
+  .toast-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.toast-box {
+  background: #141927;
+  border: 1px solid #29334a;
+  border-radius: 16px;
+  padding: 25px;
+  width: 85%;
+  max-width: 350px;
+  text-align: center;
+  color: white;
+  box-shadow: 0 10px 35px rgba(0,0,0,0.4);
+}
+
+.toast-icon {
+  font-size: 42px;
+  margin-bottom: 10px;
+}
+
+.toast-box h2 {
+  margin: 5px 0 10px;
+}
+
+.toast-box p {
+  color: #aab4c8;
+  margin-bottom: 20px;
+}
+
+.toast-box button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 9px;
+  background: #2563eb;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+  <div class="toast-overlay" id="toastOverlay">
+  <div class="toast-box">
+    <div class="toast-icon" id="toastIcon">✅</div>
+    <h2 id="toastTitle">Success!</h2>
+    <p id="toastMessage">Your action was completed.</p>
+    <button type="button" onclick="closeToast()">Okay</button>
+  </div>
+</div>
+
+<div class="container">
+  <a class="back" href="./index.html">← Back to Scripts</a>
+
+  <div id="details" class="message">
+    Loading script...
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase.js"></script>
+
+<script>
+const details = document.getElementById("details");
+
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[char]);
+}
+
+async function loadDetails() {
+  const id = new URLSearchParams(window.location.search).get("id");
+
+  if (!id) {
+    details.innerHTML = '<p class="message">No script selected.</p>';
+    return;
+  }
+
+  try {
+    const { data, error } = await window.supabaseClient
+      .from("scripts")
+      .select("id, title, game, description, thumbnail_url, created_at, script_code")
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+
+    const thumbnail = data.thumbnail_url
+      ? `<img class="thumbnail" src="${escapeHTML(data.thumbnail_url)}" alt="${escapeHTML(data.title)}">`
+      : "";
+
+    details.className = "details";
+
+    details.innerHTML = `
+      ${thumbnail}
+      <h1>${escapeHTML(data.title)}</h1>
+      <span class="tag">${escapeHTML(data.game)}</span>
+      <h3>Description</h3>
+      <p class="description">${escapeHTML(data.description)}</p>
+      <h3>Script Code</h3>
+     
+<pre id="scriptCode" style="background:#080d1b;padding:15px;border-radius:10px;overflow-x:auto;white-space:pre-wrap;"><code>${escapeHTML(data.script_code || "No script code provided.")}</code></pre>
+
+<button id="copyScript" style="background:#477df5;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;">
+  Copy Script
+</button>
+
+      <p class="date">Published: ${new Date(data.created_at).toLocaleDateString()}</p>
+    `;
+
+    document.title = data.title + " - Delta Script Hub";
+
+  } catch (error) {
+    console.error(error);
+    details.innerHTML = '<p class="message">Script not found or unable to load.</p>';
+  }
+}
+
+  document.addEventListener("click", async function(event) {
+  if (event.target.id === "copyScript") {
+    const code = document.querySelector("#scriptCode code").textContent;
+
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast(true, "Copied!", "Script copied successfully!");
+    } catch (error) {
+      alert("Unable to copy. Please copy the code manually.");
+    }
+  }
+});
+  
+loadDetails();
+
+  function showToast(success = false, title = "", message = "") {
+  document.getElementById("toastIcon").textContent =
+    success ? "✅" : "❌";
+
+  document.getElementById("toastTitle").textContent = title;
+  document.getElementById("toastMessage").textContent = message;
+
+  document.getElementById("toastOverlay").style.display = "flex";
+}
+
+function closeToast() {
+  document.getElementById("toastOverlay").style.display = "none";
+}
+</script>
+</body>
+</html>
