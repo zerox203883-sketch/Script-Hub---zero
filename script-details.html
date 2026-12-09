@@ -194,8 +194,8 @@ details.innerHTML = `
   <div id="scriptLocked" style="background:#080d1b;padding:20px;border-radius:10px;text-align:center;">
     <div style="font-size:35px;">🔒</div>
     <h3>Script Locked</h3>
-    <p id="countdownText">Please wait 30 seconds...</p>
-    <h2 id="countdown" style="color:#6c9cff;">00:30</h2>
+    <p id="countdownText">Please wait 40 seconds...</p>
+    <h2 id="countdown" style="color:#6c9cff;">00:40</h2>
 
     <button id="getScript" style="display:none;background:#477df5;color:white;padding:12px 25px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">
       Get Script
@@ -211,7 +211,7 @@ details.innerHTML = `
   </div>
 
   <p class="date">Published: ${new Date(data.created_at).toLocaleDateString()}</p>
-`; let timeLeft = 30;
+`; let timeLeft = 40;
 
 const countdown = document.getElementById("countdown");
 const countdownText = document.getElementById("countdownText");
