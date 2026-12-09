@@ -180,22 +180,63 @@ async function loadDetails() {
 
     details.className = "details";
 
-    details.innerHTML = `
-      ${thumbnail}
-      <h1>${escapeHTML(data.title)}</h1>
-      <span class="tag">${escapeHTML(data.game)}</span>
-      <h3>Description</h3>
-      <p class="description">${escapeHTML(data.description)}</p>
-      <h3>Script Code</h3>
-     
-<pre id="scriptCode" style="background:#080d1b;padding:15px;border-radius:10px;overflow-x:auto;white-space:pre-wrap;"><code>${escapeHTML(data.script_code || "No script code provided.")}</code></pre>
 
-<button id="copyScript" style="background:#477df5;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;">
-  Copy Script
-</button>
+details.innerHTML = `
+  ${thumbnail}
+  <h1>${escapeHTML(data.title)}</h1>
+  <span class="tag">${escapeHTML(data.game)}</span>
 
-      <p class="date">Published: ${new Date(data.created_at).toLocaleDateString()}</p>
-    `;
+  <h3>Description</h3>
+  <p class="description">${escapeHTML(data.description)}</p>
+
+  <h3>Script Code</h3>
+
+  <div id="scriptLocked" style="background:#080d1b;padding:20px;border-radius:10px;text-align:center;">
+    <div style="font-size:35px;">🔒</div>
+    <h3>Script Locked</h3>
+    <p id="countdownText">Please wait 30 seconds...</p>
+    <h2 id="countdown" style="color:#6c9cff;">00:30</h2>
+
+    <button id="getScript" style="display:none;background:#477df5;color:white;padding:12px 25px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">
+      Get Script
+    </button>
+  </div>
+
+  <div id="unlockedScript" style="display:none;">
+    <pre id="scriptCode" style="background:#080d1b;padding:15px;border-radius:10px;overflow-x:auto;white-space:pre-wrap;"><code>${escapeHTML(data.script_code || "No script code provided.")}</code></pre>
+
+    <button id="copyScript" style="background:#477df5;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;">
+      Copy Script
+    </button>
+  </div>
+
+  <p class="date">Published: ${new Date(data.created_at).toLocaleDateString()}</p>
+`; let timeLeft = 30;
+
+const countdown = document.getElementById("countdown");
+const countdownText = document.getElementById("countdownText");
+const getScriptButton = document.getElementById("getScript");
+
+const countdownTimer = setInterval(() => {
+  timeLeft--;
+
+  countdown.textContent = "00:" + String(timeLeft).padStart(2, "0");
+
+  if (timeLeft <= 0) {
+    clearInterval(countdownTimer);
+
+    countdownText.textContent = "Your script is ready!";
+    countdown.textContent = "00:00";
+
+    getScriptButton.style.display = "inline-block";
+  }
+}, 1000);
+
+getScriptButton.addEventListener("click", function() {
+  document.getElementById("scriptLocked").style.display = "none";
+  document.getElementById("unlockedScript").style.display = "block";
+});
+
 
     document.title = data.title + " - Delta Script Hub";
 
@@ -234,5 +275,17 @@ function closeToast() {
   document.getElementById("toastOverlay").style.display = "none";
 }
 </script>
+
+<script>
+  atOptions = {
+    'key' : 'dd061f01246c5d8f588c8cd3a6fc5b84',
+    'format' : 'iframe',
+    'height' : 90,
+    'width' : 728,
+    'params' : {}
+  };
+</script>
+<script data-cfasync="false" src="https://bauval.org/22/dd061f01246c5d8f588c8cd3a6fc5b84"></script>
+  
 </body>
 </html>
