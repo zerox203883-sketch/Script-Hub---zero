@@ -246,9 +246,10 @@ async function loadDetails() {
   try {
     const { data, error } = await window.supabaseClient
       .from("scripts")
-      .select("id, title, game, description, thumbnail_url, created_at, script_code, views_count, copies_count")
+      .select("id, title, game, description, thumbnail_url, youtube_url, created_at, script_code, views_count, copies_count")
       .eq("id", id)
       .single();
+    console.log("YouTube URL:", data.youtube_url);
 
     if (error) throw error;
 
@@ -291,7 +292,20 @@ details.innerHTML = `
   <span class="tag">${escapeHTML(data.game)}</span>
 
   <h3>Description</h3>
-  <div class="description-box">
+
+${data.youtube_url ? `
+  <p style="margin-bottom:12px;">
+    <i data-lucide="youtube" style="color:#ff3333;width:16px;height:16px;vertical-align:middle;"></i>
+    <a href="${escapeHTML(data.youtube_url)}"
+       target="_blank"
+       rel="noopener noreferrer"
+       style="color:#6c9cff;text-decoration:none;font-weight:bold;">
+      Watch Showcase Video
+    </a>
+  </p>
+` : ""}
+
+<div class="description-box">
   <p id="descriptionText" class="description collapsed">
     ${escapeHTML(data.description)}
   </p>
@@ -512,6 +526,7 @@ loadDetails();
 function closeToast() {
   document.getElementById("toastOverlay").style.display = "none";
 }
+
 </script>
   
   </body>
