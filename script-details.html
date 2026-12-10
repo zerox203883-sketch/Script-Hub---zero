@@ -293,17 +293,9 @@ details.innerHTML = `
 
   <h3>Description</h3>
 
-${data.youtube_url ? `
-  <p style="margin-bottom:12px;">
-    <i data-lucide="youtube" style="color:#ff3333;width:16px;height:16px;vertical-align:middle;"></i>
-    <a href="${escapeHTML(data.youtube_url)}"
-       target="_blank"
-       rel="noopener noreferrer"
-       style="color:#6c9cff;text-decoration:none;font-weight:bold;">
-      Watch Showcase Video
-    </a>
-  </p>
-` : ""}
+<<h3>Description</h3>
+
+<div class="description-box">
 
 <div class="description-box">
   <p id="descriptionText" class="description collapsed">

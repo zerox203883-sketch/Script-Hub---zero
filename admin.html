@@ -320,13 +320,6 @@ button {
     <textarea placeholder="Write a description..." required></textarea>
   <label>Thumbnail Image URL</label>
 <input type="url" placeholder="https://example.com/image.png" required>
-
-<label for="youtubeUrl">YouTube Showcase Video URL</label>
-<input
-  type="url"
-  id="youtubeUrl"
-  placeholder="https://www.youtube.com/watch?v=..."
->
   
 <label for="script-code">Script Code</label>
 <textarea
@@ -451,10 +444,9 @@ const title = inputs[0].value.trim();
 const game = inputs[1].value;
 const description = inputs[2].value.trim();
 const thumbnail_url = inputs[3].value.trim();
-const youtube_url = inputs[4].value.trim();
-const script_code = inputs[5].value.trim();
-
-  const button = form.querySelector("button");
+const script_code = inputs[4].value.trim();
+ 
+const button = form.querySelector("button");
   button.disabled = true;
   button.textContent = "Publishing...";
 
@@ -466,10 +458,8 @@ const script_code = inputs[5].value.trim();
   game,
   description,
   thumbnail_url,
-  script_code,
-  youtube_url
+  script_code
 }]);
-
     if (error) throw error;
 
     showToast(true, "Script Published!", "Your script has been successfully published.");
@@ -600,7 +590,7 @@ async function loadAdminScripts() {
 
   const { data, error } = await window.supabaseClient
     .from("scripts")
-    .select("id, title, game, description, thumbnail_url, script_code, created_at")
+    .select("id, title, game, description, thumbnail_url, created_at, script_code, views_count, copies_count")
     .order("created_at", { ascending: false });
 
   if (error) {
