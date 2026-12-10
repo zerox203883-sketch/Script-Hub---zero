@@ -20,8 +20,10 @@ body {
 }
 
 .container {
+  width: calc(100% - 30px);
   max-width: 750px;
   margin: 40px auto;
+  box-sizing: border-box;
 }
 
 .back {
@@ -32,10 +34,19 @@ body {
 }
 
 .details {
+  width: 100%;
+  max-width: 750px;
+  box-sizing: border-box;
   background: #111b30;
   border: 1px solid #243653;
   border-radius: 15px;
   padding: 20px;
+}
+
+@media (max-width: 600px) {
+  .details {
+    padding: 15px;
+  }
 }
 
 .thumbnail {
@@ -111,15 +122,68 @@ h1 {
 
 .toast-box button {
   width: 100%;
-  padding: 12px;
+  padding: 9px;
   border: none;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #2563eb;
   color: white;
   font-weight: bold;
   cursor: pointer;
 }
+
+.description.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.see-more-btn {
+  background: none;
+  border: none;
+  color: #6c9cff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 5px 0;
+}
+
+  @media (max-width: 600px) {
+  body {
+    padding: 10px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: none;
+    margin: 20px auto;
+  }
+
+  #details {
+    width: 100%;
+  }
+
+  #details .details {
+    width: 100%;
+    max-width: none;
+    padding: 15px;
+  }
+}
+
+  .desktop-banner-ad {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .desktop-banner-ad {
+    display: none;
+  }
+}
 </style>
+
+<script src="https://unpkg.com/lucide@latest"></script>
+  
 </head>
 
 <body>
@@ -134,7 +198,10 @@ h1 {
 </div>
 
 <div class="container">
-  <a class="back" href="./index.html">← Back to Scripts</a>
+  <a class="back" href="index.html">
+  <i data-lucide="arrow-left" style="width:16px;height:16px;vertical-align:middle;"></i>
+  Back to Scripts
+</a>
 
   <div id="details" class="message">
     Loading script...
@@ -157,6 +224,17 @@ function escapeHTML(value = "") {
   })[char]);
 }
 
+function getVisitorId() {
+  let visitorId = localStorage.getItem("dsh_visitor_id");
+
+  if (!visitorId) {
+    visitorId = crypto.randomUUID();
+    localStorage.setItem("dsh_visitor_id", visitorId);
+  }
+
+  return visitorId;
+}
+  
 async function loadDetails() {
   const id = new URLSearchParams(window.location.search).get("id");
 
@@ -168,11 +246,26 @@ async function loadDetails() {
   try {
     const { data, error } = await window.supabaseClient
       .from("scripts")
-      .select("id, title, game, description, thumbnail_url, created_at, script_code")
+      .select("id, title, game, description, thumbnail_url, created_at, script_code, views_count, copies_count")
       .eq("id", id)
       .single();
 
     if (error) throw error;
+
+    const visitorId = getVisitorId();
+
+const { error: viewError } = await window.supabaseClient.rpc(
+  "record_script_interaction",
+  {
+    p_script_id: data.id,
+    p_visitor_id: visitorId,
+    p_event_type: "view"
+  }
+);
+
+if (viewError) {
+  console.error("View tracking failed:", viewError);
+}
 
     const thumbnail = data.thumbnail_url
       ? `<img class="thumbnail" src="${escapeHTML(data.thumbnail_url)}" alt="${escapeHTML(data.title)}">`
@@ -184,17 +277,38 @@ async function loadDetails() {
 details.innerHTML = `
   ${thumbnail}
   <h1>${escapeHTML(data.title)}</h1>
+  <div class="script-stats">
+  <span>
+    <i data-lucide="eye" style="width:15px;height:15px;vertical-align:middle;"></i>
+    ${data.views_count} Views
+  </span>
+
+  <span>
+    <i data-lucide="copy" style="width:15px;height:15px;vertical-align:middle;"></i>
+    ${data.copies_count} Copies
+  </span>
+</div>
   <span class="tag">${escapeHTML(data.game)}</span>
 
   <h3>Description</h3>
-  <p class="description">${escapeHTML(data.description)}</p>
+  <div class="description-box">
+  <p id="descriptionText" class="description collapsed">
+    ${escapeHTML(data.description)}
+  </p>
+  <button type="button" id="seeMoreBtn" class="see-more-btn">
+    See more
+  </button>
+</div>
 
   <h3>Script Code</h3>
 
   <div id="scriptLocked" style="background:#080d1b;padding:20px;border-radius:10px;text-align:center;">
-    <div style="font-size:35px;">🔒</div>
+    <i data-lucide="lock" style="width:35px;height:35px;color:#6c9cff;"></i>
     <h3>Script Locked</h3>
-    <p id="countdownText">Please wait 40 seconds...</p>
+    <p id="countdownText">
+  <i data-lucide="clock" style="width:15px;height:15px;vertical-align:middle;"></i>
+  Please wait 40 seconds...
+</p>
     <h2 id="countdown" style="color:#6c9cff;">00:40</h2>
 
     <button id="getScript" style="display:none;background:#477df5;color:white;padding:12px 25px;border:0;border-radius:8px;font-weight:bold;cursor:pointer;">
@@ -203,16 +317,122 @@ details.innerHTML = `
   </div>
 
   <div id="unlockedScript" style="display:none;">
+  <div id="mobileAd" style="width:320px;max-width:100%;margin:15px auto;text-align:center;"></div>
     <pre id="scriptCode" style="background:#080d1b;padding:15px;border-radius:10px;overflow-x:auto;white-space:pre-wrap;"><code>${escapeHTML(data.script_code || "No script code provided.")}</code></pre>
 
-    <button id="copyScript" style="background:#477df5;color:white;padding:12px 20px;border:0;border-radius:8px;cursor:pointer;">
-      Copy Script
+    <button id="copyScript">
+  <i data-lucide="copy" style="width:16px;height:16px;vertical-align:middle;"></i>
+  Copy Script
+</button>
+
+<div style="margin-top:25px;padding:15px;background:#080d1b;border-radius:10px;">
+  <button id="reportButton" style="background:#e04444;color:white;padding:10px 18px;border:0;border-radius:8px;cursor:pointer;">
+    <i data-lucide="flag" style="width:16px;height:16px;vertical-align:middle;"></i>
+Report Bug
+</button>
+
+<p style="font-size:13px;color:#aaa;margin-top:8px;">
+  <i data-lucide="arrow-up" style="width:13px;height:13px;vertical-align:middle;"></i> Please click here if the script doesn't appear after waiting 40 seconds.
+</p>
+
+  <div id="reportForm" style="display:none;margin-top:15px;">
+    <h3>Report this Script</h3>
+
+    <select id="reportReason" style="width:100%;padding:12px;margin-bottom:10px;">
+      <option value="">Select a reason</option>
+<option>Script not working</option>
+<option>The script is not the right script ingame</option>
+<option>The script is old</option>
+<option>Other</option>
+    </select>
+
+    <textarea id="reportDetails" placeholder="Additional details (optional)" style="width:100%;padding:12px;min-height:80px;"></textarea>
+
+    <button id="submitReport" style="background:#477df5;color:white;padding:10px 18px;border:0;border-radius:8px;">
+      Submit Report
     </button>
   </div>
+</div>
 
-  <p class="date">Published: ${new Date(data.created_at).toLocaleDateString()}</p>
-`; let timeLeft = 40;
+<p class="date">Published: ${new Date(data.created_at).toLocaleDateString()}</p>
+`; 
+const mobileAd = document.getElementById("mobileAd");
 
+if (mobileAd && window.innerWidth <= 600) {
+  window.atOptions = {
+    key: "f7c6ef438909accd3b0ca5f201c641ba",
+    format: "iframe",
+    height: 50,
+    width: 320,
+    params: {}
+  };
+
+  const adScript = document.createElement("script");
+  adScript.setAttribute("data-cfasync", "false");
+  adScript.src = "https://bauval.org/22/f7c6ef438909accd3b0ca5f201c641ba";
+
+  document.getElementById("scriptLocked").appendChild(mobileAd);
+  mobileAd.appendChild(adScript);
+}
+    
+    lucide.createIcons();
+
+    const descriptionText = document.getElementById("descriptionText");
+const seeMoreBtn = document.getElementById("seeMoreBtn");
+
+seeMoreBtn.addEventListener("click", function() {
+  descriptionText.classList.toggle("collapsed");
+
+  seeMoreBtn.textContent =
+    descriptionText.classList.contains("collapsed")
+      ? "See more"
+      : "See less";
+});
+    
+    let timeLeft = 40;
+    document.getElementById("reportButton").addEventListener("click", function() {
+  const form = document.getElementById("reportForm");
+  form.style.display = form.style.display === "none" ? "block" : "none";
+});
+
+document.getElementById("submitReport").addEventListener("click", async function() {
+  const reason = document.getElementById("reportReason").value;
+  const reportDetails = document.getElementById("reportDetails").value;
+
+  if (!reason) {
+    alert("Please select a report reason.");
+    return;
+  }
+
+  const button = this;
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    const { error } = await window.supabaseClient
+      .from("script_reports")
+      .insert({
+        script_id: data.id,
+        reason: reason,
+        details: reportDetails
+      });
+
+    if (error) throw error;
+
+    alert("Report submitted successfully!");
+    document.getElementById("reportForm").style.display = "none";
+    document.getElementById("reportReason").value = "";
+    document.getElementById("reportDetails").value = "";
+
+  } catch (error) {
+    alert("Failed to submit report: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Submit Report";
+  }
+});
+
+    
 const countdown = document.getElementById("countdown");
 const countdownText = document.getElementById("countdownText");
 const getScriptButton = document.getElementById("getScript");
@@ -229,6 +449,8 @@ const countdownTimer = setInterval(() => {
     countdown.textContent = "00:00";
 
     getScriptButton.style.display = "inline-block";
+    const reportSection = document.getElementById("reportButton").parentElement.parentElement;
+reportSection.appendChild(mobileAd);
   }
 }, 1000);
 
@@ -251,11 +473,27 @@ getScriptButton.addEventListener("click", function() {
     const code = document.querySelector("#scriptCode code").textContent;
 
     try {
-      await navigator.clipboard.writeText(code);
-      showToast(true, "Copied!", "Script copied successfully!");
-    } catch (error) {
-      alert("Unable to copy. Please copy the code manually.");
+  await navigator.clipboard.writeText(code);
+
+  const visitorId = getVisitorId();
+
+  const { error: copyError } = await window.supabaseClient.rpc(
+    "record_script_interaction",
+    {
+      p_script_id: new URLSearchParams(window.location.search).get("id"),
+      p_visitor_id: visitorId,
+      p_event_type: "copy"
     }
+  );
+
+  if (copyError) {
+    console.error("Copy tracking failed:", copyError);
+  }
+
+  showToast(true, "Copied!", "Script copied successfully!");
+} catch (error) {
+  alert("Unable to copy. Please copy the code manually.");
+}
   }
 });
   
@@ -275,17 +513,6 @@ function closeToast() {
   document.getElementById("toastOverlay").style.display = "none";
 }
 </script>
-
-<script>
-  atOptions = {
-    'key' : 'dd061f01246c5d8f588c8cd3a6fc5b84',
-    'format' : 'iframe',
-    'height' : 90,
-    'width' : 728,
-    'params' : {}
-  };
-</script>
-<script data-cfasync="false" src="https://bauval.org/22/dd061f01246c5d8f588c8cd3a6fc5b84"></script>
   
-</body>
+  </body>
 </html>

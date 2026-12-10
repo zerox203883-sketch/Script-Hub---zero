@@ -3,9 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Delta Script Hub</title>
+<title>Script Hub - ZERO</title>
 
 <style>
+#popular-script-list {
+  display: flex;
+  gap: 15px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x mandatory;
+}
+
+#popular-script-list .script-card-link {
+  flex: 0 0 260px;
+  width: 260px;
+  scroll-snap-align: start;
+}
+
   .script-card-link {
   display: block;
   color: inherit;
@@ -70,6 +84,29 @@ header h2 {
   color: white;
   font-size: 16px;
   margin-top: 15px;
+}
+
+.search-wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 500px;
+  margin: 15px auto 0;
+}
+
+.search-icon {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: #9ba5b8;
+  pointer-events: none;
+}
+
+.search-wrapper .search {
+  margin-top: 0;
+  padding-left: 43px;
 }
 
 .scripts {
@@ -147,13 +184,19 @@ footer {
   padding: 30px;
   color: #777f91;
 }
-</style>
+  </style>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
 </head>
 
 <body>
 
 <header>
-  <h2>DELTA SCRIPT HUB</h2>
+<h2>
+  <i data-lucide="gamepad-2" style="width:22px;height:22px;vertical-align:middle;"></i>
+  SCRIPT HUB - ZERO
+</h2>
 </header>
 
   <script>
@@ -169,23 +212,39 @@ footer {
   
 <section class="hero">
   <h1>Discover <span>Scripts</span></h1>
-  <p>Your destination for Roblox scripts.</p>
+  <p>look for your scripts.</p>
+  <div class="search-wrapper">
+  <i data-lucide="search" class="search-icon"></i>
   <input
     class="search"
     id="search"
     type="search"
     placeholder="Search scripts..."
   >
+</div>
 </section>
 
 <section class="scripts">
-  <h2>Latest Scripts</h2>
+ <section>
+  <h2>
+    <i data-lucide="flame" style="width:20px;height:20px;vertical-align:middle;"></i>
+    Popular Scripts
+  </h2>
+
+  <div id="popular-script-list"></div>
+</section>
+
+<section>
+  <h2>
+    <i data-lucide="list" style="width:20px;height:20px;vertical-align:middle;"></i>
+    Latest Scripts
+  </h2>
 
   <div id="script-list"></div>
 </section>
 
 <footer>
-  © 2026 Delta Script Hub
+  © 2026 Hub Zero
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -204,6 +263,7 @@ footer {
   
 <script>
 const list = document.getElementById("script-list");
+  const popularList = document.getElementById("popular-script-list"); 
 const search = document.getElementById("search");
 
 let scripts = [];
@@ -251,12 +311,67 @@ function displayScripts(query = "") {
         <h3>${escapeHTML(script.title)}</h3>
         <p>${escapeHTML(script.description)}</p>
         <span class="tag">${escapeHTML(script.game)}</span>
-        <p>${new Date(script.created_at).toLocaleDateString()}</p>
+        <p>
+  <i data-lucide="calendar-days" style="width:14px;height:14px;vertical-align:middle;"></i>
+  ${new Date(script.created_at).toLocaleDateString()}
+</p>
       </div>
 
     </div>
     </a>
   `).join("");
+    lucide.createIcons();
+}
+
+  async function loadPopularScripts() {
+  popularList.innerHTML = '<div class="empty">Loading popular scripts...</div>';
+
+  try {
+    const { data, error } = await window.supabaseClient
+      .from("scripts")
+      .select("id, title, game, description, thumbnail_url, created_at, copies_count")
+      .order("copies_count", { ascending: false })
+      .limit(5);
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      popularList.innerHTML = '<div class="empty">No popular scripts yet.</div>';
+      return;
+    }
+
+    popularList.innerHTML = data.map((script = {}) => `
+      <a class="script-card-link" href="./script-details.html?id=${encodeURIComponent(script.id)}">
+        <div class="script-card">
+
+          <div class="thumb">
+            ${script.thumbnail_url
+              ? `<img src="${escapeHTML(script.thumbnail_url)}"
+                  alt="${escapeHTML(script.title)}"
+                  style="width:100%;height:100%;object-fit:cover;border-radius:9px;">`
+              : "🎮"}
+          </div>
+
+          <div class="details">
+            <h3>${escapeHTML(script.title)}</h3>
+            <p>${escapeHTML(script.description)}</p>
+            <span class="tag">${escapeHTML(script.game)}</span>
+            <p>
+              <i data-lucide="copy" style="width:14px;height:14px;vertical-align:middle;"></i>
+              ${Number(script.copies_count || 0)} Copies
+            </p>
+          </div>
+
+        </div>
+      </a>
+    `).join("");
+
+    lucide.createIcons();
+
+  } catch (error) {
+    console.error(error);
+    popularList.innerHTML = '<div class="empty">Unable to load popular scripts.</div>';
+  }
 }
 
 async function loadScripts() {
@@ -290,9 +405,15 @@ search.addEventListener("input", () => {
 });
 
 loadScripts();
+loadPopularScripts();
+lucide.createIcons();
+  
 </script>
   
   <script data-cfasync="false" src="https://abscloud.org/1/b468e0878e6ae288cb7dc92badc5e0d0"></script>
+
+</body>
+</html>
 
 </body> 
 </html>
