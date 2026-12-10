@@ -225,7 +225,7 @@ footer {
 </section>
 
 <section class="scripts">
- <section>
+ <section id="popular-section">
   <h2>
     <i data-lucide="flame" style="width:20px;height:20px;vertical-align:middle;"></i>
     Popular Scripts
@@ -400,8 +400,14 @@ async function loadScripts() {
   }
 }
 
+const popularSection = document.getElementById("popular-section");
+
 search.addEventListener("input", () => {
-  displayScripts(search.value);
+  const query = search.value.trim();
+
+  popularSection.style.display = query ? "none" : "block";
+
+  displayScripts(query);
 });
 
 loadScripts();
@@ -413,7 +419,4 @@ lucide.createIcons();
   <script data-cfasync="false" src="https://abscloud.org/1/b468e0878e6ae288cb7dc92badc5e0d0"></script>
 
 </body>
-</html>
-
-</body> 
 </html>

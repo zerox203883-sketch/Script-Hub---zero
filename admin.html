@@ -126,6 +126,112 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
+
+  .analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.analytics-card {
+  background: #141927;
+  border: 1px solid #29334a;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.analytics-card i {
+  color: #6c9cff;
+  width: 22px;
+  height: 22px;
+}
+
+.analytics-card h3 {
+  color: #9ba5b8;
+  font-size: 14px;
+  margin: 12px 0 8px;
+}
+
+.analytics-card p {
+  color: white;
+  font-size: 26px;
+  font-weight: bold;
+  margin: 0;
+}
+
+#adminScriptList {
+  display: flex;
+  gap: 15px;
+  overflow-x: auto;
+  padding: 10px 2px 20px;
+  scroll-snap-type: x mandatory;
+}
+
+.admin-script-card {
+  flex: 0 0 280px;
+  min-width: 280px;
+  background: #141927;
+  border: 1px solid #29334a;
+  border-radius: 12px;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+.admin-script-card .thumb {
+  width: 100%;
+  height: 150px;
+  background: #202a40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.admin-script-card .thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-script-card .details {
+  padding: 14px;
+}
+
+.admin-script-card .details h3 {
+  margin: 0 0 8px;
+}
+
+.admin-script-card .details p {
+  color: #9ba5b8;
+  font-size: 13px;
+}
+
+.admin-script-card .tag {
+  display: inline-block;
+  background: #24365b;
+  color: #8fb2ff;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.admin-script-card .admin-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.admin-script-card .admin-actions button {
+  flex: 1;
+  margin-top: 12px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.admin-script-card .admin-actions .delete-btn {
+  background: #dc3545;
+}
+
   
 </style>
 
@@ -229,6 +335,31 @@ button {
 
   <hr style="margin:30px 0;border-color:#29334a;">
 
+  <section id="analyticsSection" style="display:none;margin-bottom:30px;">
+  <h2>Script Analytics</h2>
+  <p>Overview of your website's script statistics.</p>
+
+  <div class="analytics-grid">
+    <div class="analytics-card">
+      <i data-lucide="eye"></i>
+      <h3>Total Views</h3>
+      <p id="totalViews">Loading...</p>
+    </div>
+
+    <div class="analytics-card">
+      <i data-lucide="copy"></i>
+      <h3>Total Copies</h3>
+      <p id="totalCopies">Loading...</p>
+    </div>
+
+    <div class="analytics-card">
+      <i data-lucide="file-code"></i>
+      <h3>Total Scripts</h3>
+      <p id="totalScripts">Loading...</p>
+    </div>
+  </div>
+</section>
+  
 <section id="manageSection" style="display:none;">
   <h2>Manage Scripts</h2>
   <p>Edit or delete your published scripts.</p>
@@ -293,7 +424,10 @@ loginForm.addEventListener("submit", async function(event) {
   loginForm.style.display = "none";
   form.style.display = "block";
 
-  document.getElementById("manageSection").style.display = "block";
+  document.getElementById("analyticsSection").style.display = "block";
+document.getElementById("manageSection").style.display = "block";
+
+loadAnalytics();
 loadAdminScripts();
 loadAdminReports();
   
@@ -418,12 +552,45 @@ function escapeAdminHTML(value = "") {
   })[char]);
 }
 
+    async function loadAnalytics() {
+  try {
+    const { data, error } = await window.supabaseClient
+      .from("scripts")
+      .select("views_count, copies_count");
+
+    if (error) throw error;
+
+    const scripts = data || [];
+
+    let totalViews = 0;
+    let totalCopies = 0;
+
+    for (let i = 0; i < scripts.length; i++) {
+      totalViews += Number(scripts[i].views_count || 0);
+      totalCopies += Number(scripts[i].copies_count || 0);
+    }
+
+    document.getElementById("totalViews").textContent =
+      totalViews.toLocaleString();
+
+    document.getElementById("totalCopies").textContent =
+      totalCopies.toLocaleString();
+
+    document.getElementById("totalScripts").textContent =
+      scripts.length.toLocaleString();
+
+  } catch (error) {
+    console.error("Analytics error:", error);
+  }
+}
+  
+
 async function loadAdminScripts() {
   adminScriptList.innerHTML = "Loading scripts...";
 
   const { data, error } = await window.supabaseClient
     .from("scripts")
-    .select("id, title, game, description, thumbnail_url, script_code")
+    .select("id, title, game, description, thumbnail_url, script_code, created_at")
     .order("created_at", { ascending: false });
 
   if (error) {
@@ -437,24 +604,46 @@ async function loadAdminScripts() {
   }
 
   adminScriptList.innerHTML = data.map((script = {}) => `
-    <div style="background:#141927;padding:15px;margin:12px 0;border:1px solid #29334a;border-radius:10px;">
-      <h3>${escapeAdminHTML(script.title)}</h3>
-      <p>${escapeAdminHTML(script.game)}</p>
+    <div class="admin-script-card">
 
-      <button type="button"
-        data-action="edit"
-        data-id="${escapeAdminHTML(script.id)}">
-        Edit
-      </button>
+      <div class="thumb">
+        ${script.thumbnail_url
+          ? `<img src="${escapeAdminHTML(script.thumbnail_url)}"
+               alt="${escapeAdminHTML(script.title)}">`
+          : "🎮"}
+      </div>
 
-      <button type="button"
-        data-action="delete"
-        data-id="${escapeAdminHTML(script.id)}"
-        style="background:#dc3545;">
-        Delete
-      </button>
+      <div class="details">
+        <h3>${escapeAdminHTML(script.title)}</h3>
+        <p>${escapeAdminHTML(script.description || "")}</p>
+        <span class="tag">${escapeAdminHTML(script.game)}</span>
+
+        <p>
+          <i data-lucide="calendar-days"
+             style="width:14px;height:14px;vertical-align:middle;"></i>
+          ${new Date(script.created_at).toLocaleDateString()}
+        </p>
+
+        <div class="admin-actions">
+          <button type="button"
+            data-action="edit"
+            data-id="${escapeAdminHTML(script.id)}">
+            <i data-lucide="pencil"></i> Edit
+          </button>
+
+          <button type="button"
+            class="delete-btn"
+            data-action="delete"
+            data-id="${escapeAdminHTML(script.id)}">
+            <i data-lucide="trash-2"></i> Delete
+          </button>
+        </div>
+      </div>
+
     </div>
   `).join("");
+
+  lucide.createIcons();
 }
 
   const adminReportList = document.getElementById("adminReportList");
