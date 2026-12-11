@@ -919,7 +919,37 @@ editScriptForm.addEventListener("submit", async function(event) {
     loadAdminReports();
   }
 });
-  
+
+  async function restoreAdminSession() {
+  const { data: { session }, error } =
+    await window.supabaseClient.auth.getSession();
+
+  if (error || !session) return;
+
+  const { data: admin, error: adminError } =
+    await window.supabaseClient
+      .from("admin_users")
+      .select("user_id")
+      .eq("user_id", session.user.id)
+      .maybeSingle();
+
+  if (adminError || !admin) {
+    await window.supabaseClient.auth.signOut();
+    return;
+  }
+
+  loginForm.style.display = "none";
+  form.style.display = "block";
+
+  document.getElementById("analyticsSection").style.display = "block";
+  document.getElementById("manageSection").style.display = "block";
+
+  loadAnalytics();
+  loadAdminScripts();
+  loadAdminReports();
+}
+
+restoreAdminSession();
 </script>
 </body>
 </html>
