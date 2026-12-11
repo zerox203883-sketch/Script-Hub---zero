@@ -232,6 +232,38 @@ button {
   background: #dc3545;
 }
 
+#editScriptForm {
+  background: transparent;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  margin-top: 15px;
+}
+
+#editScriptForm label {
+  display: block;
+  margin-top: 12px;
+  color: #cbd5e1;
+  font-weight: bold;
+}
+
+#editScriptForm input,
+#editScriptForm select,
+#editScriptForm textarea {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  background: #080d1b;
+  color: white;
+  border: 1px solid #30384e;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+#editScriptForm textarea {
+  resize: vertical;
+  min-height: 90px;
+}
   
 </style>
 
@@ -320,7 +352,6 @@ button {
     <textarea placeholder="Write a description..." required></textarea>
   <label>Thumbnail Image URL</label>
 <input type="url" placeholder="https://example.com/image.png" required>
-  
 <label for="script-code">Script Code</label>
 <textarea
   id="script-code"
@@ -369,6 +400,53 @@ button {
     Loading scripts...
   </div>
 </section>
+
+  <!-- Edit Script Modal -->
+<div id="editScriptModal" class="toast-overlay">
+  <div class="toast-box" style="max-width:550px;width:95%;max-height:90vh;overflow-y:auto;text-align:left;">
+
+    <h2 style="color:#6c9cff;">Edit Script</h2>
+    <p>Update your published script details.</p>
+
+    <form id="editScriptForm">
+
+      <label>Script Name</label>
+      <input type="text" id="editTitle" required>
+
+      <label>Roblox Game</label>
+      <select id="editGame" required>
+        <option value="Blox Fruits">Blox Fruits</option>
+        <option value="Anime Champions X">Anime Champions X</option>
+        <option value="Grow a Garden">Grow a Garden</option>
+        <option value="Anime Pixel Legends">Anime Pixel Legends</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <label>Showcase Video URL</label>
+      <input type="url" id="editYoutubeUrl"
+        placeholder="https://www.youtube.com/watch?v=VIDEO_ID">
+
+      <label>Description</label>
+      <textarea id="editDescription" required></textarea>
+
+      <label>Thumbnail Image URL</label>
+      <input type="url" id="editThumbnail" required>
+
+      <label>Script Code</label>
+      <textarea id="editScriptCode" rows="10" required></textarea>
+
+      <button type="submit" id="saveEditButton">
+        Save Changes
+      </button>
+
+      <button type="button" onclick="closeEditModal()"
+        style="background:#30384e;margin-top:10px;">
+        Cancel
+      </button>
+
+    </form>
+  </div>
+</div>
 
 <section id="reportLogsSection" style="margin-top:30px;">
   <h2>Report Logs</h2>
@@ -442,9 +520,10 @@ form.addEventListener("submit", async function(event) {
 
 const title = inputs[0].value.trim();
 const game = inputs[1].value;
-const description = inputs[2].value.trim();
-const thumbnail_url = inputs[3].value.trim();
-const script_code = inputs[4].value.trim();
+const youtube_url = inputs[2].value.trim();
+const description = inputs[3].value.trim();
+const thumbnail_url = inputs[4].value.trim();
+const script_code = inputs[5].value.trim();
  
 const button = form.querySelector("button");
   button.disabled = true;
@@ -456,6 +535,7 @@ const button = form.querySelector("button");
     .insert([{
   title,
   game,
+  youtube_url,
   description,
   thumbnail_url,
   script_code
@@ -541,6 +621,13 @@ document.getElementById("confirmDeleteButton").addEventListener("click", async f
 });
   
 const adminScriptList = document.getElementById("adminScriptList");
+
+  let editingScriptId = null;
+
+function closeEditModal() {
+  document.getElementById("editScriptModal").style.display = "none";
+  editingScriptId = null;
+}
 
 function escapeAdminHTML(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
@@ -704,6 +791,7 @@ adminReportList.innerHTML = data.map((report = {}) => `
   `).join("");
 }
 
+
 adminScriptList.addEventListener("click", async function(event) {
   const button = event.target.closest("button[data-action]");
   if (!button) return;
@@ -719,51 +807,76 @@ adminScriptList.addEventListener("click", async function(event) {
       .single();
 
     if (error) {
-      alert(error.message);
+      showToast(false, "Loading Failed!", error.message);
       return;
     }
 
-    const title = prompt("Script name:", script.title);
-    if (title === null) return;
+    editingScriptId = script.id;
 
-    const game = prompt("Roblox game:", script.game);
-    if (game === null) return;
+    document.getElementById("editTitle").value = script.title || "";
+    document.getElementById("editGame").value = script.game || "Other";
+    document.getElementById("editYoutubeUrl").value = script.youtube_url || "";
+    document.getElementById("editDescription").value = script.description || "";
+    document.getElementById("editThumbnail").value = script.thumbnail_url || "";
+    document.getElementById("editScriptCode").value = script.script_code || "";
 
-    const description = prompt("Description:", script.description);
-    if (description === null) return;
-
-    const thumbnail_url = prompt("Thumbnail URL:", script.thumbnail_url);
-    if (thumbnail_url === null) return;
-
-    const script_code = prompt("Script code:", script.script_code);
-    if (script_code === null) return;
-
-    const { error: updateError } = await window.supabaseClient
-      .from("scripts")
-      .update({
-        title,
-        game,
-        description,
-        thumbnail_url,
-        script_code
-      })
-      .eq("id", id);
-
-    if (updateError) {
-      alert("Update failed: " + updateError.message);
-      return;
-    }
-
-    alert("Script updated successfully!");
-    loadAdminScripts();
-    loadAdminReports();
+    document.getElementById("editScriptModal").style.display = "flex";
   }
 
   if (action === "delete") {
-  openDelete(id);
+    openDelete(id);
   }
 });
 
+const editScriptForm = document.getElementById("editScriptForm");
+
+editScriptForm.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  if (!editingScriptId) return;
+
+  const button = document.getElementById("saveEditButton");
+
+  button.disabled = true;
+  button.textContent = "Saving...";
+
+  const updates = {
+    title: document.getElementById("editTitle").value.trim(),
+    game: document.getElementById("editGame").value,
+    youtube_url: document.getElementById("editYoutubeUrl").value.trim(),
+    description: document.getElementById("editDescription").value.trim(),
+    thumbnail_url: document.getElementById("editThumbnail").value.trim(),
+    script_code: document.getElementById("editScriptCode").value.trim()
+  };
+
+  try {
+    const { error } = await window.supabaseClient
+      .from("scripts")
+      .update(updates)
+      .eq("id", editingScriptId);
+
+    if (error) throw error;
+
+    closeEditModal();
+
+    showToast(
+      true,
+      "Script Updated!",
+      "Your script has been successfully updated."
+    );
+
+    loadAdminScripts();
+    loadAdminReports();
+
+  } catch (error) {
+    showToast(false, "Update Failed!", error.message);
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Save Changes";
+  }
+});
+  
   adminReportList.addEventListener("click", async function(event) {
   const button = event.target.closest("button[data-report-action]");
   if (!button) return;

@@ -217,6 +217,7 @@ const details = document.getElementById("details");
 function escapeHTML(value = "") {
   return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
+    "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
@@ -246,10 +247,9 @@ async function loadDetails() {
   try {
     const { data, error } = await window.supabaseClient
       .from("scripts")
-      .select("id, title, game, description, thumbnail_url, youtube_url, created_at, script_code, views_count, copies_count")
+      .select("id, title, game, youtube_url, description, thumbnail_url, created_at, script_code, views_count, copies_count")
       .eq("id", id)
       .single();
-    console.log("YouTube URL:", data.youtube_url);
 
     if (error) throw error;
 
@@ -291,9 +291,18 @@ details.innerHTML = `
 </div>
   <span class="tag">${escapeHTML(data.game)}</span>
 
-  <h3>Description</h3>
+${data.youtube_url ? `
+  <p style="margin:10px 0 20px;">
+    <a href="${escapeHTML(data.youtube_url)}"
+       target="_blank"
+       rel="noopener noreferrer"
+       style="color:#6c9cff;text-decoration:none;font-weight:bold;">
+      Showcase Video ↗
+    </a>
+  </p>
+` : ""}
 
-<<h3>Description</h3>
+<h3>Description</h3>
 
 <div class="description-box">
 
@@ -306,7 +315,7 @@ details.innerHTML = `
   </button>
 </div>
 
-  <h3>Script Code</h3>
+<h3>Script Code</h3>
 
   <div id="scriptLocked" style="background:#080d1b;padding:20px;border-radius:10px;text-align:center;">
     <i data-lucide="lock" style="width:35px;height:35px;color:#6c9cff;"></i>

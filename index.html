@@ -331,7 +331,7 @@ function displayScripts(query = "") {
       .from("scripts")
       .select("id, title, game, description, thumbnail_url, created_at, copies_count")
       .order("copies_count", { ascending: false })
-      .limit(5);
+      .limit(3);
 
     if (error) throw error;
 
